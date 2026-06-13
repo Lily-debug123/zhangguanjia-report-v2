@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能印章管理系统采购调研报告</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --primary:#1a56db;--primary-light:#3b82f6;--primary-dark:#1e3a5f;
+  --accent:#f59e0b;--danger:#ef4444;--danger-light:#fef2f2;
+  --warning:#f97316;--warning-light:#fff7ed;--success:#10b981;
+  --bg:#f0f4f8;--card:#ffffff;--text:#1e293b;--text-secondary:#64748b;
+  --border:#e2e8f0;--radius:16px;--shadow:0 4px 24px rgba(0,0,0,0.06);
+  --zj-color:#1a56db;--qj-color:#7c3aed;--yx-color:#059669;
+}
+body{font-family:'Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;}
+
+/* Edit Toggle */
+.edit-toggle{position:fixed;bottom:28px;right:28px;z-index:999;background:var(--primary);color:#fff;border:none;padding:12px 22px;border-radius:28px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 20px rgba(26,86,219,0.35);transition:all .3s;display:flex;align-items:center;gap:8px;}
+.edit-toggle:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(26,86,219,0.45);}
+.edit-toggle.active{background:var(--accent);}
+
+/* Auto-save toast */
+.save-toast{position:fixed;bottom:80px;right:28px;z-index:998;background:#10b981;color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;}
+.save-toast.show{opacity:1;}
+
+/* Navigation */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 40px;height:60px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{font-size:16px;font-weight:700;color:var(--primary-dark);}
+.nav-brand span{color:var(--accent);}
+.nav-links{display:flex;gap:6px;list-style:none;flex-wrap:wrap;}
+.nav-links a{text-decoration:none;font-size:12px;font-weight:500;color:var(--text-secondary);padding:6px 12px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+.nav-links a:hover,.nav-links a.active{background:var(--primary);color:#fff;}
+
+/* Hero */
+.hero{margin-top:60px;background:linear-gradient(135deg,#1e3a5f 0%,#1a56db 50%,#2563eb 100%);padding:56px 40px 80px;color:#fff;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-50%;right:-10%;width:600px;height:600px;background:radial-gradient(circle,rgba(255,255,255,0.05) 0%,transparent 70%);border-radius:50%;}
+.hero-inner{max-width:1200px;margin:0 auto;position:relative;z-index:1;}
+.hero-badge{display:inline-block;background:rgba(255,255,255,0.15);padding:4px 16px;border-radius:20px;font-size:12px;font-weight:500;margin-bottom:16px;backdrop-filter:blur(10px);}
+.hero h1{font-size:34px;font-weight:900;line-height:1.25;margin-bottom:12px;}
+.hero h1 .hl{color:var(--accent);}
+.hero p{font-size:15px;opacity:.85;max-width:700px;line-height:1.8;}
+
+/* KPI Strip */
+.kpi-strip{max-width:1200px;margin:-40px auto 0;padding:0 40px;position:relative;z-index:2;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.kpi-card{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);text-align:center;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.kpi-card:nth-child(1)::before{background:var(--danger);}
+.kpi-card:nth-child(2)::before{background:var(--accent);}
+.kpi-card:nth-child(3)::before{background:var(--primary);}
+.kpi-card:nth-child(4)::before{background:var(--success);}
+.kpi-number{font-size:38px;font-weight:900;line-height:1;}
+.kpi-card:nth-child(1) .kpi-number{color:var(--danger);}
+.kpi-card:nth-child(2) .kpi-number{color:var(--accent);}
+.kpi-card:nth-child(3) .kpi-number{color:var(--primary);}
+.kpi-card:nth-child(4) .kpi-number{color:var(--success);}
+.kpi-unit{font-size:13px;color:var(--text-secondary);margin-top:2px;}
+.kpi-label{font-size:12px;color:var(--text-secondary);margin-top:8px;font-weight:500;}
+
+/* Main */
+.main{max-width:1200px;margin:0 auto;padding:40px 40px 80px;}
+.section{margin-bottom:48px;scroll-margin-top:80px;}
+.section-header{margin-bottom:24px;}
+.section-number{display:inline-block;background:var(--primary);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-size:13px;font-weight:700;margin-right:12px;vertical-align:middle;}
+.section-title{display:inline;font-size:22px;font-weight:800;color:var(--primary-dark);vertical-align:middle;}
+.section-desc{font-size:14px;color:var(--text-secondary);margin-top:8px;margin-left:40px;}
+.card{background:var(--card);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);}
+.card+.card{margin-top:16px;}
+
+/* Charts */
+.chart-row{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;}
+.chart-wrap{position:relative;height:350px;}
+.chart-wrap canvas{width:100%!important;}
+
+/* Risk cards */
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+.risk-card{border-radius:var(--radius);padding:20px;border-left:4px solid;position:relative;overflow:hidden;}
+.risk-card.high{background:linear-gradient(135deg,#fff1f2 0%,#fff5f5 100%);border-color:var(--danger);}
+.risk-card.mid{background:linear-gradient(135deg,#fff7ed 0%,#fffbf0 100%);border-color:var(--warning);}
+.risk-card .risk-badge{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;}
+.risk-card.high .risk-badge{background:#fee2e2;color:var(--danger);}
+.risk-card.mid .risk-badge{background:#ffedd5;color:var(--warning);}
+.risk-card h4{font-size:15px;font-weight:700;margin-bottom:6px;}
+.risk-card p{font-size:13px;color:var(--text-secondary);line-height:1.6;}
+.risk-card .loss{font-size:12px;color:var(--danger);margin-top:8px;font-weight:500;}
+
+/* ===== Three-column product layout ===== */
+.supplier-columns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:24px;align-items:start;}
+.supplier-col{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.supplier-header{padding:20px 24px;color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px;}
+.supplier-header.zj{background:linear-gradient(135deg,#1e3a5f,#1a56db);}
+.supplier-header.qj{background:linear-gradient(135deg,#4c1d95,#7c3aed);}
+.supplier-header.yx{background:linear-gradient(135deg,#064e3b,#059669);}
+.supplier-body{padding:16px;}
+.product-grid-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.product-item{background:#f8fafc;border-radius:12px;overflow:hidden;transition:transform .2s;border:1px solid #e2e8f0;}
+.product-item:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,0.08);}
+.product-img-wrap{height:140px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;cursor:zoom-in;}
+.product-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;padding:8px;}
+.product-info{padding:10px 12px;}
+.product-name{font-size:12px;font-weight:700;margin-bottom:3px;line-height:1.4;}
+.product-price{font-size:14px;font-weight:900;color:var(--primary);}
+.product-tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:8px;margin-top:4px;font-weight:500;}
+.product-tag.manual{background:#dbeafe;color:#1d4ed8;}
+.product-tag.auto{background:#d1fae5;color:#047857;}
+.product-tag.required{background:#fef3c7;color:#92400e;}
+.product-tag.optional{background:#f1f5f9;color:#475569;}
+
+/* Difference notes */
+.diff-section{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;}
+.diff-section h4{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary-dark);}
+.diff-item{font-size:11px;color:var(--text-secondary);line-height:1.6;padding:4px 0;border-bottom:1px dashed #e2e8f0;}
+.diff-item:last-child{border-bottom:none;}
+.diff-item .diff-name{font-weight:700;color:var(--text);margin-right:4px;}
+.diff-item .diff-price{color:var(--primary);font-weight:700;}
+
+.service-info-section{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;}
+.service-info-section h4{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary-dark);}
+.info-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:5px 0;border-bottom:1px dashed #e2e8f0;}
+.info-row:last-child{border-bottom:none;}
+.info-label{color:var(--text-secondary);font-weight:500;}
+.info-val{font-weight:700;color:var(--text);text-align:right;}
+.info-val .best{background:#ecfdf5;color:#047857;font-weight:600;font-size:10px;padding:1px 6px;border-radius:6px;display:inline-block;margin-left:4px;}
+
+/* Video in column */
+.video-in-col{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;}
+.video-in-col video{width:100%;border-radius:10px;background:#000;cursor:zoom-in;}
+.video-in-col .vid-label{font-size:12px;font-weight:600;margin-top:6px;color:var(--text-secondary);}
+
+/* Comparison table */
+.cmp-table-wrap{overflow-x:auto;border-radius:var(--radius);box-shadow:var(--shadow);margin-top:24px;}
+.cmp-table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px;}
+.cmp-table thead{background:var(--primary-dark);color:#fff;}
+.cmp-table th{padding:14px 12px;text-align:left;font-weight:600;white-space:nowrap;}
+.cmp-table td{padding:12px;border-bottom:1px solid var(--border);}
+.cmp-table tbody tr:hover{background:#f1f5f9;}
+.cmp-table .cat-row{background:#f8fafc;font-weight:700;color:var(--primary-dark);}
+.cmp-table .highlight{color:var(--primary);font-weight:700;}
+.cmp-table .best{background:#ecfdf5;color:#047857;font-weight:600;font-size:11px;padding:2px 8px;border-radius:8px;display:inline-block;}
+
+/* Scenario cards */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.scenario-card{background:var(--card);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);border-top:4px solid;}
+.scenario-card.a{border-color:var(--accent);}
+.scenario-card.b{border-color:var(--primary);}
+.scenario-card h3{font-size:18px;font-weight:800;margin-bottom:16px;}
+.scenario-card .total{font-size:28px;font-weight:900;margin:16px 0 8px;}
+.scenario-card.a .total{color:var(--accent);}
+.scenario-card.b .total{color:var(--primary);}
+.scenario-note{font-size:11px;color:var(--danger);background:#fef2f2;padding:4px 8px;border-radius:6px;display:inline-block;margin-top:4px;font-weight:500;}
+
+/* ROI */
+.roi-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+.roi-card{background:var(--card);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.roi-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;}
+.roi-card.a::before{background:var(--accent);}
+.roi-card.b::before{background:var(--primary);}
+.roi-card h3{font-size:16px;font-weight:800;margin-bottom:12px;}
+.roi-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.roi-row:last-child{border:none;font-weight:700;font-size:15px;}
+.roi-row .label{color:var(--text-secondary);}
+.roi-row .val{font-weight:600;}
+.roi-row .val.green{color:var(--success);}
+.payback-card{background:linear-gradient(135deg,#1e3a5f 0%,#1a56db 100%);border-radius:var(--radius);padding:32px;color:#fff;text-align:center;}
+.payback-card .num{font-size:48px;font-weight:900;color:var(--accent);}
+.payback-card .unit{font-size:16px;opacity:.85;}
+
+/* Suggestion */
+.suggest-box{background:linear-gradient(135deg,#ecfdf5 0%,#f0fdf4 100%);border:2px solid #86efac;border-radius:var(--radius);padding:32px;}
+.suggest-box h3{color:#047857;font-size:18px;font-weight:800;margin-bottom:16px;}
+.suggest-item{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;}
+.suggest-dot{width:8px;height:8px;border-radius:50%;background:#047857;margin-top:7px;flex-shrink:0;}
+.suggest-item p{font-size:14px;line-height:1.7;}
+
+/* Lightbox */
+.lightbox{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.9);display:none;align-items:center;justify-content:center;cursor:zoom-out;}
+.lightbox.active{display:flex;}
+.lightbox img{max-width:90vw;max-height:85vh;object-fit:contain;border-radius:8px;}
+.lightbox video{max-width:90vw;max-height:85vh;border-radius:8px;}
+.lightbox-close{position:absolute;top:20px;right:28px;color:#fff;font-size:32px;cursor:pointer;z-index:1001;background:rgba(0,0,0,0.5);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;}
+.lightbox-close:hover{background:rgba(255,255,255,0.2);}
+
+/* Editable highlight */
+.edit-mode [contenteditable=true]{outline:2px dashed var(--primary-light);outline-offset:2px;border-radius:4px;cursor:text;}
+.edit-mode [contenteditable=true]:focus{outline:2px solid var(--primary);background:rgba(26,86,219,0.03);}
+
+/* Image replace overlay */
+.edit-mode .product-img-wrap{position:relative;}
+.edit-mode .product-img-wrap::after{content:'点击替换图片';position:absolute;inset:0;background:rgba(26,86,219,0.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;cursor:pointer;}
+.edit-mode .product-img-wrap:hover::after{opacity:1;}
+
+/* Video replace */
+.edit-mode .video-in-col{position:relative;}
+.edit-mode .video-in-col::before{content:'点击替换视频';position:absolute;top:8px;left:8px;background:rgba(26,86,219,0.85);color:#fff;padding:4px 12px;border-radius:8px;font-size:11px;font-weight:600;opacity:0;transition:opacity .2s;cursor:pointer;z-index:5;}
+.edit-mode .video-in-col:hover::before{opacity:1;}
+
+.hidden-input{display:none;}
+
+/* Seal total badge */
+.seal-total-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:10px 20px;margin-top:16px;backdrop-filter:blur(10px);}
+.seal-total-badge .stb-num{font-size:28px;font-weight:900;color:var(--accent);}
+.seal-total-badge .stb-label{font-size:13px;opacity:.9;line-height:1.5;}
+.seal-total-badge .stb-types{font-size:11px;opacity:.7;margin-top:2px;}
+
+/* Positioning cards */
+.position-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:28px;}
+.position-card{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border-top:4px solid;}
+.position-card.zj{border-color:var(--zj-color);}
+.position-card.qj{border-color:var(--qj-color);}
+.position-card.yx{border-color:var(--yx-color);}
+.position-card .pc-header{padding:16px 20px;color:#fff;display:flex;align-items:center;gap:8px;}
+.position-card.zj .pc-header{background:linear-gradient(135deg,#1e3a5f,#1a56db);}
+.position-card.qj .pc-header{background:linear-gradient(135deg,#4c1d95,#7c3aed);}
+.position-card.yx .pc-header{background:linear-gradient(135deg,#064e3b,#059669);}
+.position-card .pc-header h4{font-size:15px;font-weight:800;margin:0;}
+.position-card .pc-recommend{font-size:10px;background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:8px;font-weight:600;margin-left:auto;}
+.position-card .pc-body{padding:16px 20px;}
+.position-card .pc-position{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.position-card .pc-adv{font-size:12px;color:var(--text-secondary);line-height:1.7;}
+
+/* Core function comparison - horizontal table */
+.func-compare{margin-bottom:28px;}
+.func-cmp-table .cat-cell{font-size:11px;font-weight:700;padding:10px 12px;background:#f8fafc;color:var(--primary-dark);white-space:nowrap;}
+.func-cmp-table td{padding:10px 12px;font-size:13px;}
+.func-cmp-table .func-label{color:var(--text-secondary);font-weight:500;white-space:nowrap;}
+.func-cmp-table .val-yes{color:#059669;font-weight:700;}
+.func-cmp-table .val-no{color:#ef4444;font-weight:700;}
+.func-cmp-table .val-note{color:#6366f1;font-weight:600;font-size:12px;}
+.func-cmp-table .val-warn{color:#f59e0b;font-weight:600;}
+.func-cmp-table .val-stars{color:#f59e0b;letter-spacing:2px;font-weight:700;}
+.func-cmp-table .val-text{font-weight:600;}
+.func-cmp-table th.zj-th{background:linear-gradient(135deg,#1e3a5f,#1a56db)!important;}
+.func-cmp-table th.qj-th{background:linear-gradient(135deg,#4c1d95,#7c3aed)!important;}
+.func-cmp-table th.yx-th{background:linear-gradient(135deg,#064e3b,#059669)!important;}
+.func-cmp-table td.zj-td{background:rgba(26,86,219,0.02);}
+.func-cmp-table td.qj-td{background:rgba(124,58,237,0.02);}
+.func-cmp-table td.yx-td{background:rgba(5,150,105,0.02);}
+.func-cmp-table tr:hover td{background:#f1f5f9!important;}
+
+/* Positioning tags */
+.pc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.pc-tag{display:inline-block;font-size:10px;padding:3px 8px;border-radius:6px;font-weight:600;}
+.pc-tag.blue{background:#dbeafe;color:#1d4ed8;}
+.pc-tag.purple{background:#ede9fe;color:#6d28d9;}
+.pc-tag.green{background:#d1fae5;color:#047857;}
+.pc-tag.amber{background:#fef3c7;color:#92400e;}
+.pc-tag.red{background:#fee2e2;color:#b91c1c;}
+
+/* Phased timeline */
+.phase-timeline{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:24px;}
+.phase-card{background:var(--card);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.phase-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.phase-card.p1::before{background:var(--accent);}
+.phase-card.p2::before{background:var(--primary);}
+.phase-card.p3::before{background:var(--success);}
+.phase-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px;}
+.phase-card.p1 .phase-icon{background:#fffbeb;color:#f59e0b;}
+.phase-card.p2 .phase-icon{background:#eff6ff;color:#1a56db;}
+.phase-card.p3 .phase-icon{background:#ecfdf5;color:#059669;}
+.phase-step{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.phase-card.p1 .phase-step{color:#f59e0b;}
+.phase-card.p2 .phase-step{color:#1a56db;}
+.phase-card.p3 .phase-step{color:#059669;}
+.phase-title{font-size:16px;font-weight:800;margin-bottom:8px;}
+.phase-desc{font-size:13px;color:var(--text-secondary);line-height:1.7;}
+.phase-desc strong{color:var(--text);font-weight:600;}
+.deploy-note{background:#eff6ff;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:12px;margin-top:20px;}
+.deploy-note .dn-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+.deploy-note .dn-text{font-size:13px;color:var(--text-secondary);line-height:1.7;}
+.deploy-note .dn-text strong{color:var(--primary-dark);}
+
+/* Scene callout */
+.scene-callout{background:linear-gradient(135deg,#fefce8,#fffbeb);border:1px solid #fde68a;border-radius:12px;padding:16px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:12px;}
+.scene-callout .sc-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+.scene-callout .sc-text{font-size:13px;color:#92400e;line-height:1.7;}
+.scene-callout .sc-text strong{color:#78350f;}
+
+/* Key finding banner */
+.key-banner{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:12px;}
+.key-banner .kb-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+.key-banner .kb-text{font-size:13px;color:var(--primary-dark);line-height:1.7;}
+.key-banner .kb-text strong{color:var(--primary);}
+
+/* Equal height columns fix */
+.supplier-columns{align-items:stretch;}
+.supplier-col{display:flex;flex-direction:column;}
+.supplier-body{flex:1;display:flex;flex-direction:column;}
+.supplier-body .product-grid-inner{flex:1;}
+
+/* Responsive */
+@media(max-width:1024px){.supplier-columns{grid-template-columns:1fr;}.position-grid,.phase-timeline{grid-template-columns:1fr;}}
+@media(max-width:768px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .chart-row{grid-template-columns:1fr;}
+  .scenario-grid{grid-template-columns:1fr;}
+  .roi-grid{grid-template-columns:1fr;}
+  .nav{padding:0 16px;}
+  .nav-links{gap:4px;}
+  .hero{padding:40px 20px 60px;}
+  .hero h1{font-size:24px;}
+  .main{padding:24px 16px 60px;}
+  .supplier-columns{grid-template-columns:1fr;}
+}
+@media print{.nav,.edit-toggle,.save-toast{display:none!important;}.hero{margin-top:0;}.section{break-inside:avoid;}}
+</style>
+</head>
+<body>
+
+<!-- Edit Toggle -->
+<button class="edit-toggle" onclick="toggleEditMode()">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+  编辑模式
+</button>
+
+<!-- Auto-save toast -->
+<div class="save-toast" id="saveToast">✓ 已自动保存</div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="imgReplaceInput" class="hidden-input" accept="image/*">
+<input type="file" id="vidReplaceInput" class="hidden-input" accept="video/*">
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-close" onclick="closeLightbox()">✕</div>
+  <div id="lightboxContent"></div>
+</div>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-brand" contenteditable="true">智能印章 <span>·</span> 采购调研</div>
+  <ul class="nav-links">
+    <li><a contenteditable="true" href="#status" class="active">现状分析</a></li>
+    <li><a contenteditable="true" href="#risk">风险量化</a></li>
+    <li><a contenteditable="true" href="#products">供应商比选</a></li>
+    <li><a contenteditable="true" href="#roi">ROI分析</a></li>
+    <li><a contenteditable="true" href="#config">配置建议</a></li>
+    <li><a contenteditable="true" href="#suggest">选型建议</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge" contenteditable="true">2025年度调研 · 三家供应商横评</div>
+    <h1 contenteditable="true">智能印章管理系统<br><span class="hl">采购调研报告</span></h1>
+    <p contenteditable="true">基于2025年全年6,736次用印申请 · 772次印章外借数据，三家供应商全维度评估，为采购决策提供支撑。</p>
+    <div class="seal-total-badge">
+      <div class="stb-num" contenteditable="true">400+</div>
+      <div><div class="stb-label" contenteditable="true">枚在用印章，分布于境内外90余家法律主体</div><div class="stb-types" contenteditable="true">类型：公章 · 法人章 · 财务专用章 · 发票专用章</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- KPI Strip -->
+<div class="kpi-strip">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-number" contenteditable="true">6,736</div>
+      <div class="kpi-unit" contenteditable="true">次</div>
+      <div class="kpi-label" contenteditable="true">2025年用印申请总量</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-number" contenteditable="true">27.16</div>
+      <div class="kpi-unit" contenteditable="true">次/工作日</div>
+      <div class="kpi-label" contenteditable="true">日均用印频次</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-number" contenteditable="true">772</div>
+      <div class="kpi-unit" contenteditable="true">次</div>
+      <div class="kpi-label" contenteditable="true">印章外借次数</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-number" contenteditable="true">55.2%</div>
+      <div class="kpi-unit" contenteditable="true">公章占比</div>
+      <div class="kpi-label" contenteditable="true">外借风险最高</div>
+    </div>
+  </div>
+</div>
+
+<!-- Key Conclusion Banner -->
+<div class="key-banner" style="max-width:1200px;margin:24px auto 0;padding:20px 28px;">
+  <div class="kb-icon">📋</div>
+  <div class="kb-text" contenteditable="true"><strong>核心结论：</strong>⚠️ <strong>外借率55.2%</strong> 风险紧迫　→　🎯 <strong>章管家首选</strong> 全场景最优解　→　🚀 <strong>6枚试点启动</strong> 分阶段扩展</div>
+</div>
+
+<!-- Main Content -->
+<div class="main" id="mainContent">
+
+  <!-- ===== 1. 现状分析 ===== -->
+  <section class="section" id="status">
+    <div class="section-header">
+      <span class="section-number">1</span>
+      <h2 class="section-title" contenteditable="true">2025年印章使用现状</h2>
+      <p class="section-desc" contenteditable="true">以下数据来源于2025年1–12月OA系统实际用印申请记录</p>
+    </div>
+    <div class="chart-row">
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;" contenteditable="true">月度用印申请趋势</h3>
+        <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;" contenteditable="true">TOP5公司用印占比</h3>
+        <div class="chart-wrap"><canvas id="top5Chart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-row" style="margin-top:20px;">
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;" contenteditable="true">印章外借类型分布</h3>
+        <div class="chart-wrap"><canvas id="sealTypeChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:16px;" contenteditable="true">外借最多公司 TOP4</h3>
+        <div class="chart-wrap"><canvas id="borrowTopChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2. 风险量化 ===== -->
+  <section class="section" id="risk">
+    <div class="section-header">
+      <span class="section-number">2</span>
+      <h2 class="section-title" contenteditable="true">关键风险量化</h2>
+      <p class="section-desc" contenteditable="true">当前「人章不分离」管理模式存在的六类核心风险</p>
+    </div>
+    <h3 style="font-size:16px;font-weight:700;color:var(--danger);margin-bottom:16px;" contenteditable="true">🔴 高风险项</h3>
+    <div class="risk-grid" style="margin-bottom:28px;">
+      <div class="risk-card high">
+        <span class="risk-badge">高风险</span>
+        <h4 contenteditable="true">物理安全风险</h4>
+        <p contenteditable="true">裸章外借缺乏物理与技术约束，丢失或盗用风险极高</p>
+        <div class="loss" contenteditable="true">潜在损失：印章补办费用+潜在合同风险敞口</div>
+      </div>
+      <div class="risk-card high">
+        <span class="risk-badge">高风险</span>
+        <h4 contenteditable="true">过程失控风险</h4>
+        <p contenteditable="true">外借用印过程不可控、不可视，无法确认用印内容与审批一致</p>
+        <div class="loss" contenteditable="true">潜在损失：套印、换页、篡改导致的合同纠纷</div>
+      </div>
+      <div class="risk-card high">
+        <span class="risk-badge">高风险</span>
+        <h4 contenteditable="true">高频管控风险</h4>
+        <p contenteditable="true">公章借出频率高达55%，管控难度随业务增长持续加大</p>
+        <div class="loss" contenteditable="true">潜在损失：高频外借=高频风险暴露</div>
+      </div>
+    </div>
+    <h3 style="font-size:16px;font-weight:700;color:var(--warning);margin-bottom:16px;" contenteditable="true">🟡 中风险项</h3>
+    <div class="risk-grid">
+      <div class="risk-card mid">
+        <span class="risk-badge">中风险</span>
+        <h4 contenteditable="true">追溯困难风险</h4>
+        <p contenteditable="true">用印结果难以完整留痕，事后追责困难</p>
+        <div class="loss" contenteditable="true">潜在损失：法律诉讼成本+赔偿责任</div>
+      </div>
+      <div class="risk-card mid">
+        <span class="risk-badge">中风险</span>
+        <h4 contenteditable="true">隐性成本风险</h4>
+        <p contenteditable="true">法律与财务风险成本难以量化但持续累积</p>
+        <div class="loss" contenteditable="true">潜在损失：参照行业年均千亿级损失规模</div>
+      </div>
+      <div class="risk-card mid">
+        <span class="risk-badge">中风险</span>
+        <h4 contenteditable="true">效率成本风险</h4>
+        <p contenteditable="true">单次用印流程耗时3–5分钟，高峰期需额外聘用实习生</p>
+        <div class="loss" contenteditable="true">潜在损失：人力成本+时间成本</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3. 供应商方案比选与费用测算 ===== -->
+  <section class="section" id="products">
+    <div class="section-header">
+      <span class="section-number">3</span>
+      <h2 class="section-title" contenteditable="true">供应商方案比选与费用测算</h2>
+      <p class="section-desc" contenteditable="true">入围定位 → 核心功能对比 → 产品矩阵与费用</p>
+    </div>
+
+    <!-- 3.1 入围供应商综合定位 -->
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;color:var(--primary-dark);" contenteditable="true">📌 4.1 入围供应商综合定位</h3>
+    <div class="position-grid">
+      <div class="position-card zj">
+        <div class="pc-header"><h4 contenteditable="true">🛡️ 章管家</h4><span class="pc-recommend" contenteditable="true">推荐首选</span></div>
+        <div class="pc-body">
+          <div class="pc-position" contenteditable="true">全场景适配，价格与功能双领先</div>
+          <div class="pc-tags"><span class="pc-tag blue" contenteditable="true">S2自动落章</span><span class="pc-tag blue" contenteditable="true">价格竞争力第一</span><span class="pc-tag blue" contenteditable="true">可沿用现有服务器</span></div>
+        </div>
+      </div>
+      <div class="position-card qj">
+        <div class="pc-header"><h4 contenteditable="true">🔷 群杰</h4></div>
+        <div class="pc-body">
+          <div class="pc-position" contenteditable="true">自动化能力强，综合成本偏高</div>
+          <div class="pc-tags"><span class="pc-tag purple" contenteditable="true">自带摄像头</span><span class="pc-tag purple" contenteditable="true">无需切章</span><span class="pc-tag amber" contenteditable="true">需自备服务器</span></div>
+        </div>
+      </div>
+      <div class="position-card yx">
+        <div class="pc-header"><h4 contenteditable="true">🟢 云玺量子</h4></div>
+        <div class="pc-body">
+          <div class="pc-position" contenteditable="true">AI摄像取证优异，工作台功能缺位</div>
+          <div class="pc-tags"><span class="pc-tag green" contenteditable="true">AI双摄/三摄</span><span class="pc-tag green" contenteditable="true">柜容最大</span><span class="pc-tag red" contenteditable="true">无独立工作台</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3.2 核心功能横向对比表 -->
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;color:var(--primary-dark);" contenteditable="true">📌 4.2 产品核心差异一览</h3>
+    <div class="func-compare">
+      <div class="cmp-table-wrap">
+        <table class="cmp-table func-cmp-table">
+          <thead>
+            <tr>
+              <th contenteditable="true">功能项</th>
+              <th class="zj-th" contenteditable="true">🛡️ 章管家</th>
+              <th class="qj-th" contenteditable="true">🔷 群杰</th>
+              <th class="yx-th" contenteditable="true">🟢 云玺量子</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="cat-cell" colspan="4" contenteditable="true">🔵 章筒能力</td></tr>
+            <tr>
+              <td class="func-label" contenteditable="true">自动落章</td>
+              <td class="zj-td val-yes" contenteditable="true">✓ S2</td>
+              <td class="qj-td val-no" contenteditable="true">✗</td>
+              <td class="yx-td val-no" contenteditable="true">✗</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">自带摄像头</td>
+              <td class="zj-td val-note" contenteditable="true">✗ 手机采集</td>
+              <td class="qj-td val-yes" contenteditable="true">✓</td>
+              <td class="yx-td val-text" contenteditable="true">AI双摄/三摄</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">自动翻转隐藏</td>
+              <td class="zj-td val-yes" contenteditable="true">✓</td>
+              <td class="qj-td val-yes" contenteditable="true">✓</td>
+              <td class="yx-td val-no" contenteditable="true">✗</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">需损坏原章（切章）</td>
+              <td class="zj-td val-warn" contenteditable="true">✓ 需切章</td>
+              <td class="qj-td val-yes" contenteditable="true">✗ 无需切章</td>
+              <td class="yx-td val-yes" contenteditable="true">✗ 无需切章</td>
+            </tr>
+            <tr><td class="cat-cell" colspan="4" contenteditable="true">🟢 工作台能力</td></tr>
+            <tr>
+              <td class="func-label" contenteditable="true">独立工作台</td>
+              <td class="zj-td val-yes" contenteditable="true">✓</td>
+              <td class="qj-td val-yes" contenteditable="true">✓</td>
+              <td class="yx-td val-no" contenteditable="true">✗</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">室内自动盖章</td>
+              <td class="zj-td val-yes" contenteditable="true">✓ 搭配S2</td>
+              <td class="qj-td val-note" contenteditable="true">✓ 需配盖章机</td>
+              <td class="yx-td val-no" contenteditable="true">✗</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">盖章文件防篡改比对</td>
+              <td class="zj-td val-yes" contenteditable="true">✓</td>
+              <td class="qj-td val-yes" contenteditable="true">✓</td>
+              <td class="yx-td val-no" contenteditable="true">✗</td>
+            </tr>
+            <tr><td class="cat-cell" colspan="4" contenteditable="true">🟣 印章柜能力</td></tr>
+            <tr>
+              <td class="func-label" contenteditable="true">存储容量</td>
+              <td class="zj-td val-text" contenteditable="true">224章+114筒</td>
+              <td class="qj-td val-text" contenteditable="true">36章或9筒</td>
+              <td class="yx-td val-text" contenteditable="true">256章+48筒</td>
+            </tr>
+            <tr><td class="cat-cell" colspan="4" contenteditable="true">🟠 软件集成</td></tr>
+            <tr>
+              <td class="func-label" contenteditable="true">OA接口开发</td>
+              <td class="zj-td val-text" contenteditable="true">全包/半包可选</td>
+              <td class="qj-td val-text" contenteditable="true">含在软件内</td>
+              <td class="yx-td val-text" contenteditable="true">半包</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">服务器部署</td>
+              <td class="zj-td val-text" contenteditable="true">可沿用现有</td>
+              <td class="qj-td val-note" contenteditable="true">需自备服务器</td>
+              <td class="yx-td val-warn" contenteditable="true">需IT深度介入</td>
+            </tr>
+            <tr><td class="cat-cell" colspan="4" contenteditable="true">⭐ 综合评分</td></tr>
+            <tr>
+              <td class="func-label" contenteditable="true">产品完整度</td>
+              <td class="zj-td val-stars" contenteditable="true">★★★★★</td>
+              <td class="qj-td val-stars" contenteditable="true">★★★★☆</td>
+              <td class="yx-td val-stars" contenteditable="true">★★★☆☆</td>
+            </tr>
+            <tr>
+              <td class="func-label" contenteditable="true">价格竞争力</td>
+              <td class="zj-td val-stars" contenteditable="true">★★★★★</td>
+              <td class="qj-td val-stars" contenteditable="true">★★★★☆</td>
+              <td class="yx-td val-stars" contenteditable="true">★★★★☆</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 场景说明 -->
+    <div class="scene-callout">
+      <div class="sc-icon">💡</div>
+      <div class="sc-text" contenteditable="true"><strong>场景A（仅外借）</strong> 章筒 → 人章分离，管控外带风险　｜　<strong>场景B（全流程）</strong> 章筒+工作台 → 室内集中管控+替代人工盖章<br>⚠️ 仅购章筒≠节省人工：需搭配工作台才能真正替代盖章环节。云玺量子暂无独立工作台。</div>
+    </div>
+
+    <!-- 3.3 三家供应商产品比对 -->
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;color:var(--primary-dark);" contenteditable="true">📌 4.3 三家供应商产品比对</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;" contenteditable="true">点击产品图片可放大查看 · 完整产品线与费用对比</p>
+
+    <div class="supplier-columns">
+      <!-- ===== 章管家 ===== -->
+      <div class="supplier-col">
+        <div class="supplier-header zj">🛡️ 章管家</div>
+        <div class="supplier-body">
+          <div class="product-grid-inner">
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="zhangguanjia_ms1">
+                <img src="assets/images/zhangguanjia_ms1.png" alt="章筒MS1">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">章筒MS1（手动）</div>
+                <div class="product-price" contenteditable="true">¥2,998</div>
+                <span class="product-tag manual" contenteditable="true">手动按压</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="zhangguanjia_s2">
+                <img src="assets/images/zhangguanjia_s2.png" alt="章筒S2">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">章筒S2（自动）</div>
+                <div class="product-price" contenteditable="true">¥6,998</div>
+                <span class="product-tag auto" contenteditable="true">自动落章</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="zhangguanjia_workstation">
+                <img src="assets/images/zhangguanjia_workstation.png" alt="智能用印工作台">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">智能用印工作台</div>
+                <div class="product-price" contenteditable="true">¥8,000</div>
+                <span class="product-tag auto" contenteditable="true">自动盖章</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="zhangguanjia_sc3">
+                <img src="assets/images/zhangguanjia_sc3.png" alt="Mini工作站SC3">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">Mini工作站SC3</div>
+                <div class="product-price" contenteditable="true">主机¥12,800<br>格口¥4,800</div>
+                <span class="product-tag auto" contenteditable="true">小批量管理</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item" style="grid-column:1/-1;">
+              <div class="product-img-wrap" data-img-key="zhangguanjia_smart_ws">
+                <img src="assets/images/zhangguanjia_smart_ws.jpg" alt="智能工作站">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">智能工作站（大型印章柜）</div>
+                <div class="product-price" contenteditable="true">主机¥56,800 / 副柜¥99,800</div>
+                <span class="product-tag auto" contenteditable="true">224裸章+114章筒</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+          </div>
+          <!-- 章管家服务与费用 -->
+          <div class="service-info-section">
+            <h4 contenteditable="true">📊 服务与费用</h4>
+            <div class="info-row"><span class="info-label" contenteditable="true">接口开发</span><span class="info-val" contenteditable="true">全包¥5万（最低）/ 半包¥2万 <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">软件平台</span><span class="info-val" contenteditable="true">¥2.58万起（4版本） <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">OCR/水印/二维码</span><span class="info-val" contenteditable="true">OCR¥6万 / 水印¥5万 / 二维码免费</span></div>
+          </div>
+          <!-- 视频 -->
+          <div class="video-in-col" data-vid-key="zhangguanjia_demo">
+            <video controls preload="metadata" src="assets/videos/zhangguanjia_demo.mp4"></video>
+            <div class="vid-label" contenteditable="true">章管家 · 产品演示</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 群杰 ===== -->
+      <div class="supplier-col">
+        <div class="supplier-header qj">🔷 群杰</div>
+        <div class="supplier-body">
+          <div class="product-grid-inner">
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_s5200pro">
+                <img src="assets/images/qunjie_s5200pro.png" alt="章筒S5200-Pro">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">章筒S5200-Pro（手动）</div>
+                <div class="product-price" contenteditable="true">¥5,500</div>
+                <span class="product-tag manual" contenteditable="true">手动按压</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_s5200ultra">
+                <img src="assets/images/qunjie_s5200ultra.png" alt="章筒S5200-Ultra">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">章筒S5200-Ultra（手动）</div>
+                <div class="product-price" contenteditable="true">¥6,500</div>
+                <span class="product-tag manual" contenteditable="true">触控屏+指纹</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_4300">
+                <img src="assets/images/qunjie_4300.png" alt="章筒4300">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">章筒4300（手动）</div>
+                <div class="product-price" contenteditable="true">¥5,500</div>
+                <span class="product-tag manual" contenteditable="true">手动按压</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_m5200">
+                <img src="assets/images/qunjie_m5200.png" alt="印控台M5200">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">印控台M5200</div>
+                <div class="product-price" contenteditable="true">¥6,500</div>
+                <span class="product-tag auto" contenteditable="true">印控台</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_stamper">
+                <img src="assets/images/qunjie_stamper.png" alt="智能盖章机">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">智能盖章机</div>
+                <div class="product-price" contenteditable="true">¥50,000</div>
+                <span class="product-tag auto" contenteditable="true">自动盖章</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_master_cabinet">
+                <img src="assets/images/qunjie_master_cabinet.png" alt="主控柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">主控柜</div>
+                <div class="product-price" contenteditable="true">¥50,000</div>
+                <span class="product-tag manual" contenteditable="true">控制面板</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_entity_cabinet">
+                <img src="assets/images/qunjie_entity_cabinet.png" alt="实体柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">实体柜（裸章36枚）</div>
+                <div class="product-price" contenteditable="true">¥45,000</div>
+                <span class="product-tag manual" contenteditable="true">一章一匣</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="qunjie_smart_cabinet">
+                <img src="assets/images/qunjie_smart_cabinet.png" alt="智能柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">智能柜（9枚智能章筒）</div>
+                <div class="product-price" contenteditable="true">¥45,000</div>
+                <span class="product-tag auto" contenteditable="true">智能管控</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+          </div>
+          <!-- 群杰服务与费用 -->
+          <div class="service-info-section">
+            <h4 contenteditable="true">📊 服务与费用</h4>
+            <div class="info-row"><span class="info-label" contenteditable="true">接口开发</span><span class="info-val" contenteditable="true">含在软件费用内 <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">软件平台</span><span class="info-val" contenteditable="true">¥5万（需配置服务器） <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">OCR/水印/二维码</span><span class="info-val" contenteditable="true">OCR¥5万（最低）/ 水印¥4万 / 二维码免费</span></div>
+          </div>
+          <!-- 视频 -->
+          <div class="video-in-col" data-vid-key="qunjie_demo">
+            <video controls preload="metadata" src="assets/videos/qunjie_demo.mp4"></video>
+            <div class="vid-label" contenteditable="true">群杰 · 产品演示</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 云玺量子 ===== -->
+      <div class="supplier-col">
+        <div class="supplier-header yx">🟢 云玺量子</div>
+        <div class="supplier-body">
+          <div class="product-grid-inner">
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_yxp20_p4">
+                <img src="assets/images/yunxi_yxp20_p4.png" alt="YXP20-P4">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">YXP20-P4 标准双摄（手动）</div>
+                <div class="product-price" contenteditable="true">¥4,688</div>
+                <span class="product-tag manual" contenteditable="true">手动+双摄</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_yxp20_x1">
+                <img src="assets/images/yunxi_yxp20_x1.png" alt="YXP20-X1">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">YXP20-X1 双摄+AI</div>
+                <div class="product-price" contenteditable="true">¥4,988</div>
+                <span class="product-tag manual" contenteditable="true">手动+集成工作台</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_yxp20_x1new">
+                <img src="assets/images/yunxi_yxp20_x1new.png" alt="YXP20-X1新款">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">YXP20-X1新款 AI双摄升级款</div>
+                <div class="product-price" contenteditable="true">¥5,288</div>
+                <span class="product-tag manual" contenteditable="true">手动+集成工作台</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_yxp20_px2">
+                <img src="assets/images/yunxi_yxp20_px2.png" alt="YXP20-PX2">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">YXP20-PX2 旗舰三摄</div>
+                <div class="product-price" contenteditable="true">¥6,288</div>
+                <span class="product-tag manual" contenteditable="true">手动+集成工作台</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_cabinet_large">
+                <img src="assets/images/yunxi_cabinet_large.png" alt="印章柜大柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">印章柜-抽屉款-大柜（16层）</div>
+                <div class="product-price" contenteditable="true">¥99,800</div>
+                <span class="product-tag auto" contenteditable="true">物理章256/智能章48</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_cabinet_medium">
+                <img src="assets/images/yunxi_cabinet_medium.png" alt="印章柜中柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">印章柜-抽屉款-中柜（8层）</div>
+                <div class="product-price" contenteditable="true">¥66,800</div>
+                <span class="product-tag auto" contenteditable="true">物理章128/智能章24</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_cabinet_small">
+                <img src="assets/images/yunxi_cabinet_small.png" alt="印章柜小柜">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">印章柜-抽屉款-小柜（3层）</div>
+                <div class="product-price" contenteditable="true">¥33,800</div>
+                <span class="product-tag auto" contenteditable="true">物理章36/智能章6</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+            <div class="product-item">
+              <div class="product-img-wrap" data-img-key="yunxi_cabinet_small_plus">
+                <img src="assets/images/yunxi_cabinet_small_plus.png" alt="印章柜小柜plus">
+              </div>
+              <div class="product-info">
+                <div class="product-name" contenteditable="true">印章柜-抽屉款-小柜plus（4层）</div>
+                <div class="product-price" contenteditable="true">¥43,800</div>
+                <span class="product-tag auto" contenteditable="true">物理章64/智能章12</span>
+                <span class="product-tag optional" contenteditable="true">选配</span>
+              </div>
+            </div>
+          </div>
+          <!-- 云玺量子服务与费用 -->
+          <div class="service-info-section">
+            <h4 contenteditable="true">📊 服务与费用</h4>
+            <div class="info-row"><span class="info-label" contenteditable="true">接口开发（半包）</span><span class="info-val" contenteditable="true">¥7万 <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">软件平台</span><span class="info-val" contenteditable="true">免费（含在硬件中） <span class="product-tag optional" style="font-size:9px;padding:1px 5px;vertical-align:middle;">按需</span></span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">OCR识别</span><span class="info-val" contenteditable="true">¥6万 / SaaS ¥1千次</span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">防伪水印</span><span class="info-val" contenteditable="true">¥3万</span></div>
+            <div class="info-row"><span class="info-label" contenteditable="true">防伪二维码</span><span class="info-val" contenteditable="true">免费</span></div>
+          </div>
+          <!-- 视频 -->
+          <div class="video-in-col" data-vid-key="yunxi_demo">
+            <video controls preload="metadata" src="assets/videos/yunxi_demo.mp4"></video>
+            <div class="vid-label" contenteditable="true">云玺量子 · 产品演示</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 典型方案费用测算 -->
+    <div style="margin-top:32px;">
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:20px;color:var(--primary-dark);" contenteditable="true">典型方案费用测算</h3>
+      <div class="scenario-grid">
+        <div class="scenario-card a">
+          <h3 contenteditable="true">场景A：仅外借管控<br><small style="font-weight:400;color:var(--text-secondary);">6枚章筒，不含工作台</small></h3>
+          <table style="width:100%;font-size:13px;border-collapse:collapse;">
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 MS1×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥63,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 S2×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥87,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 MS1×3+S2×3</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥75,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">群杰 S5200-Pro×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥83,000</td></tr>
+            <tr><td style="padding:8px 0;" contenteditable="true">云玺量子 X1新款×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥101,728</td></tr>
+          </table>
+          <div class="total" contenteditable="true">¥63,788 起</div>
+          <p style="font-size:13px;color:var(--text-secondary);" contenteditable="true">章管家MS1方案最低，仅实现人章分离与外带管控</p>
+        </div>
+        <div class="scenario-card b">
+          <h3 contenteditable="true">场景B：全流程自动化<br><small style="font-weight:400;color:var(--text-secondary);">章筒+工作台/印控台/盖章机</small></h3>
+          <table style="width:100%;font-size:13px;border-collapse:collapse;">
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 全手动 MS1×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥71,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 全自动 S2×6</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥95,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">章管家 混搭 MS1×3+S2×3</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥83,788</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">群杰 全手动+印控台</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥89,500</td></tr>
+            <tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;" contenteditable="true">群杰 全自动+盖章机</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥133,000</td></tr>
+            <tr><td style="padding:8px 0;" contenteditable="true">云玺量子 X1新款×3+X1×3</td><td style="text-align:right;font-weight:600;" contenteditable="true">¥100,828</td></tr>
+          </table>
+          <div class="scenario-note" contenteditable="true">⚠️ 云玺量子无自动盖章设备，仅含集成工作台功能</div>
+          <div class="total" contenteditable="true">¥71,788 起</div>
+          <p style="font-size:13px;color:var(--text-secondary);" contenteditable="true">章管家全自动方案¥95,788，较群杰同类低28%</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 4. ROI分析 ===== -->
+  <section class="section" id="roi">
+    <div class="section-header">
+      <span class="section-number">4</span>
+      <h2 class="section-title" contenteditable="true">投资回报与效率收益分析（以章管家为例）</h2>
+      <p class="section-desc" contenteditable="true">单独采购章筒仅解决风控，配套工作台/盖章机才能产生可量化效率收益</p>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;padding:24px 28px;">
+      <div style="display:flex;gap:24px;align-items:center;">
+        <div style="flex-shrink:0;width:48px;height:48px;background:#dbeafe;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;">💡</div>
+        <div>
+          <h4 style="font-size:14px;font-weight:700;margin-bottom:4px;" contenteditable="true">关键发现</h4>
+          <p style="font-size:13px;color:var(--text-secondary);line-height:1.7;" contenteditable="true">单独采购智能章筒仅实现人章分离、授权管控、全程留痕，属于<strong>风险类收益</strong>；盖章仍依赖人工操作，无法缩减人力工时。只有配套<strong>智能用印工作台/自动盖章机</strong>，才能替代人工操作，产生可量化的效率提升收益。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="roi-grid">
+      <div class="roi-card a">
+        <h3 contenteditable="true">口径A · 仅外借场景（章管家MS1 ¥63,788）</h3>
+        <div class="roi-row"><span class="label" contenteditable="true">人力时间价值</span><span class="val" contenteditable="true">¥12,356/年</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">实习生成本节约</span><span class="val" contenteditable="true">—</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">错误率降低</span><span class="val" contenteditable="true">—</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">材料流程节约</span><span class="val" contenteditable="true">—</span></div>
+        <div class="roi-row" style="color:var(--accent);"><span class="label" contenteditable="true">年可量化收益合计</span><span class="val green" contenteditable="true">¥12,356/年</span></div>
+        <p style="font-size:12px;color:var(--text-secondary);margin-top:12px;line-height:1.6;" contenteditable="true">核心价值为风险规避，可量化效率收益有限。但隐性价值极高——一次重大合同纠纷或印章盗用事件的损失即可覆盖数年投入。</p>
+      </div>
+      <div class="roi-card b">
+        <h3 contenteditable="true">口径B · 全流程自动场景（章管家S2 ¥95,788）</h3>
+        <div class="roi-row"><span class="label" contenteditable="true">人力时间价值</span><span class="val" contenteditable="true">¥12,356/年</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">实习生成本节约</span><span class="val green" contenteditable="true">¥21,000/年</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">错误率降低收益</span><span class="val green" contenteditable="true">¥5,000/年</span></div>
+        <div class="roi-row"><span class="label" contenteditable="true">材料与流程节约</span><span class="val green" contenteditable="true">¥2,000/年</span></div>
+        <div class="roi-row" style="color:var(--primary);"><span class="label" contenteditable="true">年可量化收益合计</span><span class="val green" contenteditable="true">¥40,356/年</span></div>
+        <p style="font-size:12px;color:var(--text-secondary);margin-top:12px;line-height:1.6;" contenteditable="true">通过工作台实现自动盖章，真正替代人工操作，产生多维度可量化收益。</p>
+      </div>
+    </div>
+
+    <div class="payback-card">
+      <p style="font-size:14px;opacity:.85;margin-bottom:8px;" contenteditable="true">全流程自动场景投资回收周期</p>
+      <div class="num" contenteditable="true">2.4</div>
+      <div class="unit" contenteditable="true">年（约29个月）</div>
+      <p style="font-size:13px;opacity:.7;margin-top:12px;" contenteditable="true">首年投入 ¥95,788 ÷ 年均效率收益 ¥40,356 = 静态回收 2.4 年<br>若将风险规避价值纳入考量，实际回收周期将大幅缩短</p>
+    </div>
+  </section>
+
+  <!-- ===== 5. 分阶段配置建议 ===== -->
+  <section class="section" id="config">
+    <div class="section-header">
+      <span class="section-number">5</span>
+      <h2 class="section-title" contenteditable="true">配置建议</h2>
+      <p class="section-desc" contenteditable="true">分阶段推进，各阶段节奏根据业务实际情况灵活调整</p>
+    </div>
+
+    <div class="phase-timeline">
+      <div class="phase-card p1">
+        <div class="phase-icon">🚀</div>
+        <div class="phase-step" contenteditable="true">Phase 1 · 试点部署</div>
+        <div class="phase-title" contenteditable="true">6枚章筒先行</div>
+        <div class="phase-desc" contenteditable="true">优先覆盖<strong>高频外借场景</strong>，解决公章外借风险敞口最大的痛点。部署于集团总部及深圳宝安，验证系统稳定性与员工接受度。</div>
+      </div>
+      <div class="phase-card p2">
+        <div class="phase-icon">🏢</div>
+        <div class="phase-step" contenteditable="true">Phase 2 · 集中管控</div>
+        <div class="phase-title" contenteditable="true">追加智能用印工作台</div>
+        <div class="phase-desc" contenteditable="true">试点稳定后，视需求追加工作台，实现办公室<strong>集中管控及自动盖章</strong>。重点在于提升室内用印效率与合规性。</div>
+      </div>
+      <div class="phase-card p3">
+        <div class="phase-icon">📈</div>
+        <div class="phase-step" contenteditable="true">Phase 3 · 逐步扩展</div>
+        <div class="phase-title" contenteditable="true">按需配置，非全面铺开</div>
+        <div class="phase-desc" contenteditable="true">按用印频率与敏感度评估，按需配置。非全量铺开，扩展周期<strong>6个月以上</strong>，每季度评估优先级。</div>
+      </div>
+    </div>
+
+    <div class="deploy-note">
+      <div class="dn-icon">📍</div>
+      <div class="dn-text" contenteditable="true"><strong>印章配置与部署建议：</strong>6枚章筒中，<strong>5枚部署于集团总部</strong>，<strong>1枚部署于深圳宝安管理员处</strong>（管理深圳市云颂国际货运代理有限公司印章）。章筒内印章可根据实际需要更换，并非一个章筒固定配备一枚印章，具备灵活调配能力。</div>
+    </div>
+  </section>
+
+  <!-- ===== 6. 选型建议 ===== -->
+  <section class="section" id="suggest">
+    <div class="section-header">
+      <span class="section-number">6</span>
+      <h2 class="section-title" contenteditable="true">选型建议</h2>
+      <p class="section-desc" contenteditable="true">综合产品成熟度、价格竞争力、后续维保透明度及实施周期</p>
+    </div>
+
+    <div class="key-banner">
+      <div class="kb-icon">🎯</div>
+      <div class="kb-text" contenteditable="true"><strong>倾向性建议：章管家为首选谈判对象，群杰为备选方案。</strong>风险紧迫性——公章外借率高达55.2%，月均用印561次，传统管理模式已难以满足合规与风控要求；投入方向——智能印章管理系统建设优先推进。</div>
+    </div>
+
+    <div class="suggest-box">
+      <h3 contenteditable="true">🏆 核心支撑逻辑</h3>
+      <div class="suggest-item">
+        <div class="suggest-dot" contenteditable="true"></div>
+        <p contenteditable="true"><strong>TCO最优：</strong>章管家手动全流程¥71,788、自动全流程¥95,788，较群杰同类方案分别低20%和28%，较云玺量子低29%和5%</p>
+      </div>
+      <div class="suggest-item">
+        <div class="suggest-dot" contenteditable="true"></div>
+        <p contenteditable="true"><strong>产品矩阵完整：</strong>章管家/群杰支持模块化选配；云玺量子工作台与章筒捆绑，无法拆分。</p>
+      </div>
+      <div class="suggest-item">
+        <div class="suggest-dot" contenteditable="true"></div>
+        <p contenteditable="true"><strong>维保成本可预测：</strong>章管家次年延保固定300元/设备/年；群杰采用「按次或总金额10%」浮动模式，长期成本不可控</p>
+      </div>
+      <div class="suggest-item">
+        <div class="suggest-dot" contenteditable="true"></div>
+        <p contenteditable="true"><strong>实施周期短：</strong>章管家可沿用现有服务器（需IT确认）；群杰需自备服务器；云玺量子IT介入度最高。</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:20px;" contenteditable="true">落地实施时间线</h3>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;">
+        <div style="text-align:center;padding:16px;background:#eff6ff;border-radius:12px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;" contenteditable="true">第一阶段</div>
+          <div style="font-size:13px;font-weight:600;" contenteditable="true">采购决策</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" contenteditable="true">T+0 至 T+3周</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:#eff6ff;border-radius:12px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;" contenteditable="true">第二阶段</div>
+          <div style="font-size:13px;font-weight:600;" contenteditable="true">IT对接</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" contenteditable="true">T+3周 至 T+11周</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:#eff6ff;border-radius:12px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;" contenteditable="true">第三阶段</div>
+          <div style="font-size:13px;font-weight:600;" contenteditable="true">试点上线</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" contenteditable="true">T+11周 至 T+13周</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:#eff6ff;border-radius:12px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:4px;" contenteditable="true">第四阶段</div>
+          <div style="font-size:13px;font-weight:600;" contenteditable="true">全面推广</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" contenteditable="true">T+13周 至 T+18周</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:#ecfdf5;border-radius:12px;">
+          <div style="font-size:12px;color:var(--success);font-weight:700;margin-bottom:4px;" contenteditable="true">第五阶段</div>
+          <div style="font-size:13px;font-weight:600;" contenteditable="true">优化迭代</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" contenteditable="true">T+18周后</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Footer -->
+<footer style="text-align:center;padding:32px 20px;color:var(--text-secondary);font-size:12px;border-top:1px solid var(--border);">
+  <span contenteditable="true">智能印章管理系统采购调研报告 · 行政管理部 · 2025年度</span>
+</footer>
+
+<script>
+// ===== Version Control =====
+const STORAGE_VER='v6_20260613';
+const SK_TEXT='sealReport_text_'+STORAGE_VER;
+const SK_IMGS='sealReport_imgs_'+STORAGE_VER;
+const SK_VIDS='sealReport_vids_'+STORAGE_VER;
+const SK_VER='sealReport_ver';
+
+// Clear old version cache on load
+(function(){
+  const v=localStorage.getItem(SK_VER);
+  if(v!==STORAGE_VER){
+    Object.keys(localStorage).forEach(k=>{
+      if(k.startsWith('sealReport_')&&!k.endsWith(STORAGE_VER))localStorage.removeItem(k);
+    });
+    localStorage.setItem(SK_VER,STORAGE_VER);
+  }
+})();
+
+// ===== Navigation =====
+const sections=document.querySelectorAll('.section');
+const navLinks=document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-120)cur=s.id;});
+  navLinks.forEach(a=>{a.classList.remove('active');if(a.getAttribute('href')==='#'+cur)a.classList.add('active');});
+});
+
+// ===== Charts (wrapped in function, called after DOM ready) =====
+const chartFont={family:"'Noto Sans SC',sans-serif"};
+const tipStyle={
+  backgroundColor:'rgba(30,58,95,0.95)',titleFont:{size:13,family:chartFont.family},
+  bodyFont:{size:12,family:chartFont.family},padding:12,cornerRadius:8,displayColors:true
+};
+
+function initCharts(){
+  const monthColors=['#3b82f6','#2563eb','#1d4ed8','#6366f1','#8b5cf6','#7c3aed','#a855f7','#9333ea','#c084fc','#a78bfa','#818cf8','#6366f1'];
+
+  new Chart(document.getElementById('monthlyChart'),{
+    type:'bar',
+    data:{
+      labels:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+      datasets:[{label:'用印申请次数',data:[522,461,729,616,473,615,695,536,515,470,523,581],backgroundColor:monthColors,borderRadius:6,borderSkipped:false}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:c=>'申请次数：'+c.parsed.y+'次'}}},
+      scales:{y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{size:11,family:chartFont.family}}},x:{grid:{display:false},ticks:{font:{size:11,family:chartFont.family}}}}
+    }
+  });
+
+  new Chart(document.getElementById('top5Chart'),{
+    type:'doughnut',
+    data:{
+      labels:['前海云途 17.1%','易可达 15.3%','云颂国际 14.4%','HK YUNEXPRESS 6.3%','ETARGET 3.5%','其他 43.3%'],
+      datasets:[{data:[1154,1031,972,426,233,2920],backgroundColor:['#1a56db','#7c3aed','#059669','#f59e0b','#ef4444','#94a3b8'],borderWidth:2,borderColor:'#fff'}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11,family:chartFont.family},padding:8,usePointStyle:true}},tooltip:{...tipStyle,callbacks:{label:c=>c.label+': '+c.parsed+'次'}}}
+    }
+  });
+
+  new Chart(document.getElementById('sealTypeChart'),{
+    type:'doughnut',
+    data:{
+      labels:['公章 55.2%','法人章 21.1%','财务专用章 14.2%','其他 9.5%'],
+      datasets:[{data:[427,163,109,73],backgroundColor:['#ef4444','#f59e0b','#3b82f6','#94a3b8'],borderWidth:2,borderColor:'#fff'}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11,family:chartFont.family},padding:8,usePointStyle:true}},tooltip:{...tipStyle,callbacks:{label:c=>c.label+': '+c.parsed+'次'}}}
+    }
+  });
+
+  new Chart(document.getElementById('borrowTopChart'),{
+    type:'bar',
+    data:{
+      labels:['深圳易可达','前海云途','福建纵腾','云颂国际'],
+      datasets:[{label:'借出次数',data:[83,72,49,42],backgroundColor:['#ef4444','#f59e0b','#3b82f6','#94a3b8'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:c=>'借出次数：'+c.parsed.x+'次'}}},
+      scales:{x:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{size:11,family:chartFont.family}}},y:{grid:{display:false},ticks:{font:{size:11,family:chartFont.family}}}}
+    }
+  });
+}
+
+// ===== Lightbox =====
+function openLightbox(type, src){
+  const lb=document.getElementById('lightbox');
+  const ct=document.getElementById('lightboxContent');
+  if(type==='image'){ct.innerHTML='<img src="'+src+'" onclick="event.stopPropagation()">';}
+  else if(type==='video'){ct.innerHTML='<video controls autoplay src="'+src+'" onclick="event.stopPropagation()" style="max-width:90vw;max-height:85vh;"></video>';}
+  lb.classList.add('active');
+  document.body.style.overflow='hidden';
+}
+function closeLightbox(){
+  const lb=document.getElementById('lightbox');
+  const ct=document.getElementById('lightboxContent');
+  lb.classList.remove('active');
+  document.body.style.overflow='';
+  const v=ct.querySelector('video');if(v){v.pause();v.src='';}
+  ct.innerHTML='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+
+// Click to zoom (non-edit mode)
+document.addEventListener('click',function(e){
+  if(editMode)return;
+  const iw=e.target.closest('.product-img-wrap');
+  if(iw){const img=iw.querySelector('img');if(img)openLightbox('image',img.src);return;}
+  const vid=e.target.closest('.video-in-col video');
+  if(vid){openLightbox('video',vid.currentSrc||vid.src);return;}
+});
+
+// ===== Edit Mode =====
+let editMode=false;
+let currentReplaceTarget=null;
+let autoSaveTimer=null;
+
+function toggleEditMode(){
+  editMode=!editMode;
+  document.body.classList.toggle('edit-mode',editMode);
+  const btn=document.querySelector('.edit-toggle');
+  btn.classList.toggle('active',editMode);
+  btn.innerHTML=editMode
+    ?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 退出编辑'
+    :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> 编辑模式';
+
+  // Toggle contenteditable on ALL editable elements
+  document.querySelectorAll('[contenteditable]').forEach(el=>{
+    el.contentEditable=editMode?'true':'false';
+  });
+
+  if(editMode){startAutoSave();}
+  else{stopAutoSave();saveEditTexts();}
+}
+
+// ===== CRITICAL FIX: Save ONLY text content, NEVER innerHTML =====
+function saveEditTexts(){
+  try{
+    const mainEl=document.getElementById('mainContent');
+    if(!mainEl)return;
+    // Save text content of each [contenteditable] element by index
+    const editables=mainEl.querySelectorAll('[contenteditable]');
+    const textData={};
+    editables.forEach((el,i)=>{
+      const txt=el.innerText||el.textContent||'';
+      if(txt.trim())textData[i]=txt;
+    });
+    localStorage.setItem(SK_TEXT,JSON.stringify(textData));
+
+    // Save image srcs (by data-img-key)
+    const imgData={};
+    document.querySelectorAll('.product-img-wrap img').forEach(img=>{
+      const key=img.closest('.product-img-wrap').getAttribute('data-img-key');
+      if(key)imgData[key]=img.src;
+    });
+    localStorage.setItem(SK_IMGS,JSON.stringify(imgData));
+
+    // Save video srcs (by data-vid-key)
+    const vidData={};
+    document.querySelectorAll('.video-in-col video').forEach(vid=>{
+      const key=vid.closest('.video-in-col').getAttribute('data-vid-key');
+      if(key)vidData[key]=vid.src;
+    });
+    localStorage.setItem(SK_VIDS,JSON.stringify(vidData));
+
+    showSaveToast();
+  }catch(e){console.warn('Save failed:',e);}
+}
+
+function loadEdits(){
+  try{
+    const mainEl=document.getElementById('mainContent');
+    if(!mainEl)return;
+
+    // 1. Restore text content (ONLY textContent, never innerHTML)
+    const savedText=localStorage.getItem(SK_TEXT);
+    if(savedText){
+      const textData=JSON.parse(savedText);
+      const editables=mainEl.querySelectorAll('[contenteditable]');
+      Object.keys(textData).forEach(idx=>{
+        const el=editables[parseInt(idx)];
+        if(el){
+          const current=(el.innerText||el.textContent||'').trim();
+          const saved=textData[idx].trim();
+          if(current!==saved){
+            if(el.children.length===0){
+              el.textContent=textData[idx];
+            } else {
+              el.innerText=textData[idx];
+            }
+          }
+        }
+      });
+    }
+
+    // 2. Restore image srcs
+    const savedImgs=localStorage.getItem(SK_IMGS);
+    if(savedImgs){
+      const imgData=JSON.parse(savedImgs);
+      for(const[key,src] of Object.entries(imgData)){
+        const wrap=document.querySelector('[data-img-key="'+key+'"]');
+        if(wrap){const img=wrap.querySelector('img');if(img)img.src=src;}
+      }
+    }
+
+    // 3. Restore video srcs
+    const savedVids=localStorage.getItem(SK_VIDS);
+    if(savedVids){
+      const vidData=JSON.parse(savedVids);
+      for(const[key,src] of Object.entries(vidData)){
+        const col=document.querySelector('[data-vid-key="'+key+'"]');
+        if(col){const vid=col.querySelector('video');if(vid){vid.src=src;vid.load();}}
+      }
+    }
+  }catch(e){console.warn('Load edits failed:',e);}
+}
+
+function startAutoSave(){
+  if(autoSaveTimer)clearInterval(autoSaveTimer);
+  autoSaveTimer=setInterval(saveEditTexts,5000);
+}
+function stopAutoSave(){
+  if(autoSaveTimer){clearInterval(autoSaveTimer);autoSaveTimer=null;}
+}
+function showSaveToast(){
+  const t=document.getElementById('saveToast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1500);
+}
+
+// ===== Image replacement (edit mode) =====
+document.getElementById('imgReplaceInput').addEventListener('change',function(e){
+  if(!e.target.files[0]||!currentReplaceTarget)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    const img=currentReplaceTarget.querySelector('img');
+    if(img)img.src=ev.target.result;
+    saveEditTexts();
+  };
+  reader.readAsDataURL(e.target.files[0]);
+  currentReplaceTarget=null;
+});
+
+// ===== Video replacement (edit mode) =====
+document.getElementById('vidReplaceInput').addEventListener('change',function(e){
+  if(!e.target.files[0]||!currentReplaceTarget)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    const video=currentReplaceTarget.querySelector('video');
+    if(video){video.src=ev.target.result;video.load();}
+    saveEditTexts();
+  };
+  reader.readAsDataURL(e.target.files[0]);
+  currentReplaceTarget=null;
+});
+
+// Click handler for edit mode image/video replacement
+document.addEventListener('click',function(e){
+  if(!editMode)return;
+  const iw=e.target.closest('.product-img-wrap');
+  if(iw){e.preventDefault();e.stopPropagation();currentReplaceTarget=iw;document.getElementById('imgReplaceInput').click();return;}
+  const vc=e.target.closest('.video-in-col');
+  if(vc){e.preventDefault();e.stopPropagation();currentReplaceTarget=vc;document.getElementById('vidReplaceInput').click();return;}
+},{capture:true});
+
+// Ctrl+S save as file
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey&&e.key==='s'){
+    e.preventDefault();
+    saveEditTexts();
+    const html=document.documentElement.outerHTML;
+    const blob=new Blob([html],{type:'text/html'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='智能印章采购调研报告.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+});
+
+// ===== Init on DOM Ready =====
+document.addEventListener('DOMContentLoaded',function(){
+  // 1. First init charts (canvas elements must exist)
+  initCharts();
+  // 2. Then restore saved edits (text only, won't touch canvas)
+  loadEdits();
+  // 3. Ensure all contenteditable elements are non-editable on load
+  document.querySelectorAll('[contenteditable]').forEach(el=>{
+    el.contentEditable='false';
+  });
+});
+</script>
+</body>
+</html>
